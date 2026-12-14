@@ -1,0 +1,34 @@
+# Toolchain and tasks for license_embed_cmake.
+# Builds with LLVM: Clang, LLD and compiler-rt. The conda package also installs
+# GNU binutils as a dependency; this build does not use it.
+# libc (glibc sysroot) is pulled in by the conda-forge Clang package.
+
+[tools]
+cmake = "4.5"
+ninja = "1.13"
+"conda:clang" = "23.1"
+"conda:lld" = "23.1"
+
+[env]
+# Read by every cmake invocation, including the sub-builds spawned by CTest.
+CMAKE_GENERATOR = "Ninja"
+CC = "clang"
+LDFLAGS = "-fuse-ld=lld --rtlib=compiler-rt --unwindlib=none"
+
+[tasks.configure]
+description = "Configure the project with tests and examples"
+run = "cmake -S . -B build -DLICENSE_EMBED_BUILD_TESTS=ON -DLICENSE_EMBED_BUILD_EXAMPLES=ON"
+
+[tasks.build]
+description = "Build the examples"
+depends = ["configure"]
+run = "cmake --build build"
+
+[tasks.test]
+description = "Run the CTest suite"
+depends = ["build"]
+run = "ctest --test-dir build --output-on-failure"
+
+[tasks.clean]
+description = "Remove the build directory"
+run = "cmake -E rm -rf build"
